@@ -1,0 +1,121 @@
+#!/usr/bin/env node
+// Zero-dependency full-page screenshot via system Chromium + CDP.
+import { spawn } from "node:child_process";
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, basename } from "node:path";
+
+const prog = basename(process.argv[1]);
+const usage = `Full-page PNG screenshot using system Chromium (no dependencies).
+
+Usage: ${prog} <url> <out.png> [width] [height] [scale]
+
+  url      page to capture, e.g. http://localhost:3000
+  out.png  output file path
+  width    viewport width in px      (default 1920)
+  height   viewport height in px     (default 1080; sets 100vh, not image height)
+  scale    device pixel ratio        (default 1; use 2 for retina)
+
+Env: CHROME=<path>  browser binary (default: chromium)
+
+Examples:
+  ${prog} http://localhost:3000 /tmp/site.png
+  ${prog} http://localhost:3000 /tmp/site-mobile.png 390 844 2`;
+
+const args = process.argv.slice(2);
+const die = (msg) => {
+  if (msg) console.error(`${prog}: ${msg}\n`);
+  console.error(usage);
+  process.exit(msg ? 1 : 0);
+};
+if (args.some((a) => a === "-h" || a === "--help")) die();
+if (args.length < 2) die("missing required <url> and/or <out.png>");
+if (args.length > 5) die("too many arguments");
+
+const [url, out, W = "1920", H = "1080", S = "1"] = args;
+try { new URL(url); } catch { die(`invalid url: ${url}`); }
+const width = +W, height = +H, scale = +S;
+if (!Number.isInteger(width) || width <= 0) die(`invalid width: ${W}`);
+if (!Number.isInteger(height) || height <= 0) die(`invalid height: ${H}`);
+if (!(scale > 0)) die(`invalid scale: ${S}`);
+const port = 9300 + Math.floor(Math.random() * 500);
+const profile = mkdtempSync(join(tmpdir(), "snap-profile-"));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const chrome = spawn(process.env.CHROME || "chromium", [
+  "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
+  `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
+  `--window-size=${width},${height}`, "about:blank",
+], { stdio: "ignore" });
+
+try {
+  let targets;
+  for (let i = 0; i < 50 && !targets; i++) {
+    try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); }
+    catch { await sleep(200); }
+  }
+  const page = targets.find((t) => t.type === "page");
+  const ws = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((r) => ws.addEventListener("open", r, { once: true }));
+
+  let id = 0;
+  const pending = new Map();
+  const waiters = [];
+  ws.addEventListener("message", (e) => {
+    const m = JSON.parse(e.data);
+    if (m.id && pending.has(m.id)) {
+      const { res, rej } = pending.get(m.id);
+      pending.delete(m.id);
+      m.error ? rej(new Error(m.error.message)) : res(m.result);
+    } else if (m.method) {
+      for (const w of waiters) if (w.method === m.method) w.res(m.params);
+    }
+  });
+  const send = (method, params = {}) =>
+    new Promise((res, rej) => {
+      const i = ++id;
+      pending.set(i, { res, rej });
+      ws.send(JSON.stringify({ id: i, method, params }));
+    });
+  const once = (method) => new Promise((res) => waiters.push({ method, res }));
+  const evaluate = async (expression) =>
+    (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }))
+      .result.value;
+
+  await send("Page.enable");
+  await send("Emulation.setDeviceMetricsOverride", {
+    width, height, deviceScaleFactor: scale, mobile: width < 768,
+  });
+  const loaded = once("Page.loadEventFired");
+  await send("Page.navigate", { url });
+  await loaded;
+  await evaluate("document.fonts.ready.then(() => true)");
+
+  // Scroll through the page to trigger lazy images and scroll-in animations.
+  await evaluate(`(async () => {
+    const step = innerHeight / 2;
+    for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
+      scrollTo(0, y);
+      await new Promise(r => setTimeout(r, 150));
+    }
+    scrollTo(0, 0);
+    await new Promise(r => setTimeout(r, 1500));
+    return true;
+  })()`);
+
+  const fullHeight = await evaluate(
+    "Math.max(document.documentElement.scrollHeight, document.body.scrollHeight)"
+  );
+  const { data } = await send("Page.captureScreenshot", {
+    format: "png",
+    captureBeyondViewport: true,
+    clip: { x: 0, y: 0, width, height: fullHeight, scale: 1 },
+  });
+  writeFileSync(out, Buffer.from(data, "base64"));
+  console.log(`${out}: ${width}x${fullHeight} @${scale}x`);
+  ws.close();
+} finally {
+  chrome.kill();
+  await sleep(300);
+  rmSync(profile, { recursive: true, force: true });
+}
