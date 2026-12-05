@@ -299,6 +299,7 @@ Override with any of the above, e.g. `AUDIO_MODE=alsa=PCH` (card names from `apl
     - gfr-insert-beginning: Insert a file at history start
     - gfr-lint-history: Lint all non-binary files across history
     - gfr-signed-off-by: Add Signed-off-by tags to commit range
+    - gfr-strip-attribution `[N]`: Strip Co-Authored-By trailers from the last `N` commits (like [`gr`](#shell-shortcuts))
   - [git-lfs](https://github.com/git-lfs/git-lfs): Large file versioning
 - [lazygit](https://github.com/jesseduffield/lazygit): Terminal UI for git `{lz}`
 - [woodpecker-cli](https://github.com/woodpecker-ci/woodpecker): CLI for the Woodpecker CI/CD engine _(INSTALL_WOODPECKER)_
@@ -435,7 +436,7 @@ Fish abbreviations and functions from [config.fish](conf/.config/fish/config.fis
 | `gg`        | `git grep`                                                         |
 | `gl`        | `git log --show-signature`                                         |
 | `gln`       | `git log --oneline \| nl`                                          |
-| `ga`        | `git absorb --base HEAD~N`; `N` = commits ahead of upstream        |
+| `ga [N]`    | `git absorb --base HEAD~N`; `N` defaults to commits ahead          |
 | `gr [N]`    | `git rebase -i --autosquash HEAD~N`; `N` defaults to commits ahead |
 | `gra [N]`   | `gr` + `--exec` amend each commit with `--reset-author`            |
 | `see [DUR]` | files changed within `DUR` (default `1m`) via `fd`, noise-filtered |
