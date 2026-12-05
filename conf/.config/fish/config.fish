@@ -183,6 +183,25 @@ function mkcd
     mkdir -p "$argv[1]" && cd "$argv[1]"
 end
 
+# strip Co-Authored-By trailers from the last N commits (default: commits ahead of upstream)
+function gfr-strip-attribution
+    set -l n $argv[1]
+    set -l opts $argv[2..-1]
+    if not string match -qr '^[0-9]+$' -- "$n"
+        set opts $argv
+        set n (git rev-list --count @{upstream}..HEAD 2>/dev/null)
+        test -z "$n" -o "$n" = 0 && echo "[xndv] ERROR: no commits ahead of upstream" >&2 && return 1
+    end
+    git filter-repo --force --refs HEAD~$n..HEAD $opts --message-callback '
+import re
+return re.sub(
+    rb"(?im)^[ \t]*Co-Authored-By:[^\n]*\n?",
+    b"",
+    message
+).rstrip() + b"\n"
+'
+end
+
 abbr b 'git branch -av'
 abbr d 'git diff'
 abbr s 'git status'
