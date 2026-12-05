@@ -131,9 +131,9 @@ EOF
 RUN \
   --mount=type=cache,id=apt-archives,target=/var/cache/apt,sharing=locked \
   --mount=type=cache,id=apt-lists,target=/var/lib/apt,sharing=locked \
-  apt-add-repository ppa:git-core/ppa \
-  && apt update \
-  && apt install --no-install-recommends -y -q \
+  apt-add-repository -n ppa:git-core/ppa \
+  && apt-retry update \
+  && apt-retry install --no-install-recommends -y -q \
     git \
     git-lfs
 
@@ -166,9 +166,9 @@ RUN \
   --mount=type=cache,id=apt-lists,target=/var/lib/apt,sharing=locked \
   --mount=type=cache,id=dl,target=/dl,sharing=locked \
   if [ "${INSTALL_FISH_FROM_PPA}" = "1" ]; then \
-    apt-add-repository ppa:fish-shell/${VERSION_FISH_FROM_PPA} \
-    && apt update \
-    && apt install --no-install-recommends -y -q \
+    apt-add-repository -n ppa:fish-shell/${VERSION_FISH_FROM_PPA} \
+    && apt-retry update \
+    && apt-retry install --no-install-recommends -y -q \
       fish \
   ; else \
     export V=$(gh-latest fish-shell/fish-shell) \
@@ -449,15 +449,15 @@ RUN \
   ; elif [ "${INSTALL_NEOVIM_FROM_PPA_STABLE}" = "1" ]; then \
     # install neovim (stable) from ppa
     # reference: https://github.com/neovim/neovim/wiki/Installing-Neovim#ubuntu
-    add-apt-repository ppa:neovim-ppa/stable \
-      && apt update \
-      && apt install --no-install-recommends -y -q \
+    add-apt-repository -n ppa:neovim-ppa/stable \
+      && apt-retry update \
+      && apt-retry install --no-install-recommends -y -q \
         neovim \
   ; elif [ "${INSTALL_NEOVIM_FROM_PPA_UNSTABLE}" = "1" ]; then \
     # install neovim (unstable) from ppa
-    add-apt-repository ppa:neovim-ppa/unstable \
-      && apt update \
-      && apt install --no-install-recommends -y -q \
+    add-apt-repository -n ppa:neovim-ppa/unstable \
+      && apt-retry update \
+      && apt-retry install --no-install-recommends -y -q \
         neovim \
   ; else \
     # install neovim from apt
