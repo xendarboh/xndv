@@ -196,6 +196,22 @@ RUN \
     done \
   && rm -rf /tmp/git-filter-repo-*
 
+# install latest snooze (upstream publishes version tags, not GitHub releases)
+RUN \
+  --mount=type=cache,id=dl,target=/dl,sharing=locked \
+  tags=$(git ls-remote --tags --refs --sort=-version:refname https://github.com/leahneukirchen/snooze.git 'refs/tags/v[0-9]*') \
+  && version=$(printf '%s\n' "$tags" | awk -F/ '$NF ~ /^v[0-9]+(\.[0-9]+)+$/ { print $NF; exit }') \
+  && test -n "$version" \
+  && archive="/dl/snooze/${version}.tar.gz" \
+  && mkdir -p /dl/snooze \
+  && { test -f "$archive" \
+    || { wget -q -O "${archive}.tmp" "https://github.com/leahneukirchen/snooze/archive/refs/tags/${version}.tar.gz" \
+      && mv "${archive}.tmp" "$archive"; }; } \
+  && src=$(mktemp -d) \
+  && tar -xf "$archive" -C "$src" --strip-components=1 \
+  && make -C "$src" install \
+  && rm -rf "$src"
+
 # install latest github cli
 RUN \
   --mount=type=cache,id=apt-archives,target=/var/cache/apt,sharing=locked \

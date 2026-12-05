@@ -360,6 +360,7 @@ Override with any of the above, e.g. `AUDIO_MODE=alsa=PCH` (card names from `apl
 - [protobuf](https://github.com/protocolbuffers/protobuf): Protocol Buffers _(INSTALL_PB)_
   - [buf](https://github.com/bufbuild/buf): Modern protobuf workflow
 - [ranger](https://github.com/ranger/ranger): VIM-inspired file manager
+- [snooze](https://github.com/leahneukirchen/snooze): Run a command at a scheduled time
 - [sqlite](https://github.com/sqlite/sqlite): SQL database engine
 - [tauri-cli](https://github.com/tauri-apps/tauri): Build desktop apps _(INSTALL_TAURI)_
 - [Tomb](https://github.com/dyne/Tomb): Crypto Undertaker _(INSTALL_TOMB)_
