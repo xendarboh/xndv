@@ -140,7 +140,8 @@ set -Ux EXA_STANDARD_OPTIONS \
 set -Ux EXA_LL_OPTIONS --sort changed
 set -Ux EXA_LT_OPTIONS --ignore-glob '.git|node_modules' --tree --level
 
-# print N: $argv[1] if numeric, else the number of commits ahead of upstream (error if none)
+# print N: $argv[1] if numeric, else the number of commits ahead of the base (error if none)
+# base: the remote upstream; origin/HEAD when there is none or it is a local branch
 # usage: set -l n (_git_commit_count $argv[1]); or return
 #        test "$n" = "$argv[1]"; and set -e argv[1]  # drop the count, keep the rest as extras
 function _git_commit_count
@@ -148,8 +149,14 @@ function _git_commit_count
         echo $argv[1]
         return
     end
-    set -l n (git rev-list --count @{upstream}..HEAD 2>/dev/null)
-    test -z "$n" -o "$n" = 0 && echo "[xndv] ERROR: no commits ahead of upstream" >&2 && return 1
+    set -l base '@{upstream}'
+    set -l branch (git symbolic-ref --quiet --short HEAD)
+    set -l remote (git config --get "branch.$branch.remote")
+    if test -z "$remote" -o "$remote" = .
+        git rev-parse --quiet --verify origin/HEAD >/dev/null && set base origin/HEAD
+    end
+    set -l n (git rev-list --count $base..HEAD 2>/dev/null)
+    test -z "$n" -o "$n" = 0 && echo "[xndv] ERROR: no commits ahead of $base" >&2 && return 1
     echo $n
 end
 
