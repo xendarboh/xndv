@@ -315,14 +315,13 @@ RUN \
   && apt install --no-install-recommends -y -q \
     cmake
 
-# install solidity compiler
+# install latest solidity compiler (static release binary; the ethereum PPA lags behind)
 RUN \
-  --mount=type=cache,id=apt-archives,target=/var/cache/apt,sharing=locked \
-  --mount=type=cache,id=apt-lists,target=/var/lib/apt,sharing=locked \
-  apt-add-repository ppa:ethereum/ethereum \
-  && apt update \
-  && apt install --no-install-recommends -y -q \
-    solc
+  --mount=type=cache,id=dl,target=/dl,sharing=locked \
+  export V=$(gh-latest ethereum/solidity v) \
+  && case "$(uname -m)" in aarch64) F=solc-static-linux-arm ;; *) F=solc-static-linux ;; esac \
+  && wget -qN -P /dl/solc/${V} "https://github.com/ethereum/solidity/releases/download/${V}/${F}" \
+  && install -m755 /dl/solc/${V}/${F} /usr/local/bin/solc
 
 # install cypress system deps
 # https://docs.cypress.io/guides/getting-started/installing-cypress#UbuntuDebian
