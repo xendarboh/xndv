@@ -225,12 +225,21 @@ Override with any of the above, e.g. `AUDIO_MODE=alsa=PCH` (card names from `apl
     - [tuicr.nvim](https://github.com/xendarboh/tuicr.nvim): Neovim integration for tuicr
     - [wakatime.nvim](https://github.com/wakatime/vim-wakatime): Automatic time tracking
 
-### AI/Agentic Coding
+### Agentic Coding
 
 - [aider](https://github.com/Aider-AI/aider): AI pair programming in your terminal _(INSTALL_AIDER)_
   - [aider.nvim](https://github.com/joshuavial/aider.nvim): Neovim integration for aider
 - [claude-code](https://github.com/anthropics/claude-code): Agentic coding tool in your terminal _(INSTALL_CLAUDECODE)_
+  - [commit-commands](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/commit-commands): Git commit, push, and PR slash commands
+  - [frontend-design](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/frontend-design): Distinctive, production-grade frontend UI design
   - [GSD](https://github.com/gsd-build/get-shit-done): Meta-prompting and spec-driven development system
+  - [skill-creator](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/skill-creator): Create, evaluate, and improve skills
+  - LSP plugins: Code intelligence via language servers
+    - [clangd-lsp](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/clangd-lsp)
+    - [gopls-lsp](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/gopls-lsp)
+    - [lua-lsp](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/lua-lsp)
+    - [rust-analyzer-lsp](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/rust-analyzer-lsp)
+    - [typescript-lsp](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/typescript-lsp)
 - [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI): OAuth adapter for login-based LLM providers
   - [CLIProxyAPI Quota Inspector](https://github.com/AllenReder/CLIProxyAPI-Quota-Inspector): Terminal tool for monitoring CPA quota usage
 - [Codex](https://github.com/openai/codex): Lightweight coding agent that runs in your terminal _(INSTALL_CODEX)_
@@ -512,9 +521,10 @@ Verify terminal and environment capabilities with scripts in [test/](test/):
 ./test/mounts.sh             # mounts.conf resolution; asserts, exits non-zero on failure
 ./test/hostname.sh           # container hostname contract; asserts, exits non-zero on failure
 ./test/fish-completions.sh   # cached fish completions; asserts, exits non-zero on failure
+./test/claude-plugins.sh     # claude plugin seed matches managed enabledPlugins; asserts
 ```
 
-`mounts.sh`, `hostname.sh` and `fish-completions.sh` run unattended. `mounts.sh` and `hostname.sh` exercise the runtime with a throwaway container when a local image is present; set `XNDV_TEST_IMAGE` to name one other than `alpine`.
+`mounts.sh`, `hostname.sh`, `fish-completions.sh` and `claude-plugins.sh` run unattended. `mounts.sh` and `hostname.sh` exercise the runtime with a throwaway container when a local image is present; set `XNDV_TEST_IMAGE` to name one other than `alpine`.
 
 ## Customization
 
@@ -579,6 +589,15 @@ Remote clients should use the server's plugin-action keybindings:
 ```sh
 herdr --remote <host> --remote-keybindings server
 ```
+
+### Claude Code Plugins
+
+Plugins are seeded read-only into the image at `/opt/claude-plugins` (`CLAUDE_CODE_PLUGIN_SEED_DIR`), outside
+`~/.local/share/claude`, which the data mount shadows. The `enabledPlugins` list in
+[`conf.system/etc/claude-code/managed-settings.json`](conf.system/etc/claude-code/managed-settings.json) is the one
+place that both selects what the build seeds and enables it on every host and project. Add or remove a plugin
+there, then rebuild. LSP plugins use language servers on `PATH`, which includes neovim's mason bin.
+Verify with `./test/claude-plugins.sh`.
 
 ### Git Config
 

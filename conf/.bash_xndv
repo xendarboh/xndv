@@ -10,6 +10,8 @@ export PATH=~/.aztec/bin:${PATH}
 export PATH=~/.aztec/current/bin:~/.aztec/current/node_modules/.bin:${PATH}
 export PATH=~/.config/.foundry/bin:${PATH}
 export PATH=${XNDV_DIR}/bin:${PATH}
+# appended (lowest priority): LSP servers installed via neovim's mason, e.g. for claude lsp plugins
+export PATH=${PATH}:${HOME}/.local/share/${NVIM_APPNAME:-nvim}/mason/bin
 
 [[ "${XNDV_MODE:-}" == "tty" ]] && export PATH="${XNDV_DIR}/bin.tty:${PATH}"
 

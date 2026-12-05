@@ -816,6 +816,21 @@ RUN \
     && npx get-shit-done-cc --claude --global \
   ; fi
 
+# seed claude plugins into a read-only dir outside CLAUDE_CONFIG_DIR (a volume at runtime);
+# the plugin list is the managed settings' enabledPlugins, which also enables them
+ENV CLAUDE_CODE_PLUGIN_SEED_DIR=/opt/claude-plugins
+RUN \
+  --mount=type=bind,source=conf.system/etc/claude-code/managed-settings.json,target=/tmp/claude-managed-settings.json \
+  if [ "${INSTALL_CLAUDECODE}" = "1" ]; then \
+    sudo install -d -m755 -o $(id -u) -g $(id -g) ${CLAUDE_CODE_PLUGIN_SEED_DIR} \
+    && export CLAUDE_CONFIG_DIR=$(mktemp -d) CLAUDE_CODE_PLUGIN_CACHE_DIR=${CLAUDE_CODE_PLUGIN_SEED_DIR} \
+    && claude plugin marketplace add anthropics/claude-plugins-official \
+    && jq -r '.enabledPlugins // {} | to_entries[] | select(.value) | .key' /tmp/claude-managed-settings.json \
+      | xargs -r -n1 claude plugin install \
+    && rm -rf ${CLAUDE_CONFIG_DIR} ${CLAUDE_CODE_PLUGIN_SEED_DIR}/marketplaces/*/.git \
+    && sudo chown -R root:root ${CLAUDE_CODE_PLUGIN_SEED_DIR} \
+  ; fi
+
 # install codex
 ARG INSTALL_CODEX=0
 ENV CODEX_HOME=/home/${_USER}/.local/share/codex
