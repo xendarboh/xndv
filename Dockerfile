@@ -94,6 +94,39 @@ RUN \
 RUN locale-gen ${_LOCALE} \
   && update-locale LANG=${_LOCALE} LC_ALL=${_LOCALE}
 
+# build helpers:
+RUN <<'EOF'
+cat > /usr/local/bin/gh-latest << 'SCRIPT'
+#!/bin/bash
+# gh-latest <owner/repo> [prefix]
+# Fetches the latest GitHub release version via web redirect (no REST API, not rate-limited).
+# Default output: bare version "X.Y.Z". Pass a prefix (e.g. "v") to prepend it.
+set -euo pipefail
+v=$(curl -Ls -o /dev/null -w '%{url_effective}' "https://github.com/${1}/releases/latest" | sed 's|.*/tag/v\?||')
+[ -n "$v" ] || { echo "gh-latest: failed to resolve ${1}" >&2; exit 1; }
+echo "${2:-}${v}"
+SCRIPT
+chmod +x /usr/local/bin/gh-latest
+
+cat > /usr/local/bin/apt-retry << 'SCRIPT'
+#!/bin/bash
+# apt-retry <apt-get args...>
+# Re-runs apt-get in a new process on failure; use for PPA update/install steps.
+# Launchpad PPA hosts round-robin across backends and one may 503;
+# apt's own Acquire::Retries reuses the same connection/backend,
+# while a new process re-resolves DNS and likely lands on a healthy one.
+set -uo pipefail
+n=${APT_RETRY_ATTEMPTS:-5}
+for i in $(seq 1 "$n"); do
+  apt-get "$@" && exit 0
+  echo "apt-retry: attempt ${i}/${n} failed: apt-get $*" >&2
+  [ "$i" -lt "$n" ] && sleep $((i * 5))
+done
+exit 1
+SCRIPT
+chmod +x /usr/local/bin/apt-retry
+EOF
+
 # install latest git
 RUN \
   --mount=type=cache,id=apt-archives,target=/var/cache/apt,sharing=locked \
@@ -122,20 +155,6 @@ RUN \
 
 # fix: "cannot find name for group ID 110"
 RUN groupadd -g 110 render
-
-# build helper: gh-latest <owner/repo> [prefix]
-# Fetches the latest GitHub release version via web redirect (no REST API, not rate-limited).
-# Default output: bare version "X.Y.Z". Pass a prefix (e.g. "v") to prepend it.
-RUN <<'EOF'
-cat > /usr/local/bin/gh-latest << 'SCRIPT'
-#!/bin/bash
-set -euo pipefail
-v=$(curl -Ls -o /dev/null -w '%{url_effective}' "https://github.com/${1}/releases/latest" | sed 's|.*/tag/v\?||')
-[ -n "$v" ] || { echo "gh-latest: failed to resolve ${1}" >&2; exit 1; }
-echo "${2:-}${v}"
-SCRIPT
-chmod +x /usr/local/bin/gh-latest
-EOF
 
 # install latest fish
 # default: static release binary from GitHub; functions, completions, and man pages are embedded
