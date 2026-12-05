@@ -213,7 +213,7 @@ Override with any of the above, e.g. `AUDIO_MODE=alsa=PCH` (card names from `apl
 ### Editor & Plugins
 
 - [Neovim](https://github.com/neovim/neovim): Vim-fork focused on extensibility and usability
-  - [LazyVim](https://github.com/LazyVim/LazyVim): Neovim config for the lazy _(INSTALL_NVIM_LAZYVIM)_
+  - [LazyVim](https://github.com/LazyVim/LazyVim): Neovim config for the lazy
     - [better-escape.nvim](https://github.com/max397574/better-escape.nvim): Escape from insert mode without delay
     - [gruvbox.nvim](https://github.com/ellisonleao/gruvbox.nvim): Gruvbox colorscheme
     - [herdr-splits.nvim](https://github.com/lmilojevicc/herdr-splits.nvim): Seamless navigation and resizing between Neovim and herdr
@@ -349,7 +349,7 @@ Override with any of the above, e.g. `AUDIO_MODE=alsa=PCH` (card names from `apl
 - [cypress](https://github.com/cypress-io/cypress): Browser testing deps _(INSTALL_CYPRESS_DEPS)_
 - [dprint](https://github.com/dprint/dprint): Pluggable and configurable code formatting platform
 - [fastmod](https://github.com/facebookincubator/fastmod): Large-scale codebase refactors
-- [grip](https://github.com/joeyespo/grip): GitHub Markdown preview server _(INSTALL_GRIP)_
+- [grip](https://github.com/joeyespo/grip): GitHub Markdown preview server
 - [ImageMagick](https://github.com/ImageMagick/ImageMagick): Image manipulation
 - [kpcli](http://kpcli.sourceforge.net/): KeePass CLI
 - [minisign](https://github.com/jedisct1/minisign): Simple tool to sign files and verify signatures
