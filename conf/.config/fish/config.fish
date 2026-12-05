@@ -226,6 +226,7 @@ abbr vd 'nvim -d'
 abbr vr 'nvim -R'
 abbr xm 'xndv mount'
 abbr x 'cd $XNDV_DIR; and nvim'
+abbr gh-auth-login 'GH_BROWSER=/bin/true gh auth login --hostname github.com --git-protocol https --web'
 
 # INSTALL_BROWSER_BRAVE
 command -v brave-browser >/dev/null && abbr brave-browser 'brave-browser --no-sandbox'
