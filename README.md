@@ -232,7 +232,6 @@ Override with any of the above, e.g. `AUDIO_MODE=alsa=PCH` (card names from `apl
 - [claude-code](https://github.com/anthropics/claude-code): Agentic coding tool in your terminal _(INSTALL_CLAUDECODE)_
   - [commit-commands](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/commit-commands): Git commit, push, and PR slash commands
   - [frontend-design](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/frontend-design): Distinctive, production-grade frontend UI design
-  - [GSD](https://github.com/gsd-build/get-shit-done): Meta-prompting and spec-driven development system
   - [skill-creator](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/skill-creator): Create, evaluate, and improve skills
   - LSP plugins: Code intelligence via language servers
     - [clangd-lsp](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/clangd-lsp)
@@ -254,7 +253,6 @@ Override with any of the above, e.g. `AUDIO_MODE=alsa=PCH` (card names from `apl
   - [worked-for](conf/.omp/agent/extensions/worked-for.ts): xndv extension showing elapsed agent work time
 - [Open WebUI](https://github.com/open-webui/open-webui): Chat UI for local LLMs
 - [OpenCode](https://github.com/anomalyco/opencode): Open source coding agent _(INSTALL_OPENCODE)_ `{oc}`
-  - [GSD](https://github.com/gsd-build/get-shit-done): Meta-prompting and spec-driven development system
   - [opentmux](https://github.com/AnganSamadder/opentmux): Smart tmux integration for real-time agent panes
   - [opencode-notifier](https://github.com/mohak34/opencode-notifier): Desktop notifications for OpenCode
   - [opencode-wakatime](https://github.com/angristan/opencode-wakatime): OpenCode usage time tracking

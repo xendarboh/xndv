@@ -812,8 +812,6 @@ RUN \
     && bash /dlu/claude-code/install.sh \
     # 2026-03: claude is dir-dumb, hack it into shape
     && mv ${CLAUDE_CONFIG_DIR}/versions/* ~/.local/bin/claude \
-    # install extras
-    && npx get-shit-done-cc --claude --global \
   ; fi
 
 # seed claude plugins into a read-only dir outside CLAUDE_CONFIG_DIR (a volume at runtime);
@@ -855,7 +853,6 @@ RUN \
     && export PATH=/home/${_USER}/.opencode/bin:${PATH} \
     && sudo npm i -g opencode-wakatime && opencode-wakatime --install \
     && sudo npm i -g opentmux \
-    && npx get-shit-done-cc --opencode --global \
   ; fi
 
 # copy configuration files so that links to them work during docker build
