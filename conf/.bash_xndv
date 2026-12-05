@@ -165,6 +165,9 @@ if [[ "${ENABLE_GATEWAY:-0}" == "1" ]]; then
   # X: export ANTHROPIC_DEFAULT_HAIKU_MODEL=$(get_model claude-haiku)
 fi
 
+# hint (no auto-install) when LSP binaries for the Claude *-lsp plugins are missing; see bin/x-nvim-deps
+[[ $- == *i* && -t 1 ]] && { x-nvim-deps --check || true; }
+
 ####################################
 # drop into fish shell
 # - `bash -c` stays in Bash; its command owns what runs next

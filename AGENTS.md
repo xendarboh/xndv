@@ -23,6 +23,7 @@ The checks below assert and exit non-zero on failure, so they can be run unatten
 ./test/fish-completions.sh # Cached fish completions (asserts; throwaway cache, fake tool)
 ./test/skill-usage.sh      # x-skill-usage lookup and parsing (asserts; throwaway skills)
 ./test/claude-plugins.sh   # Claude plugin seed matches managed enabledPlugins (asserts; starts no session)
+./test/nvim-deps.sh        # Claude *-lsp plugins map to resolved Mason packages (asserts; installs nothing)
 ./test/truecolor.sh        # Terminal truecolor support
 ./test/glyphs.sh           # Font glyph rendering
 ./test/italics.sh          # Italic text rendering
@@ -162,6 +163,13 @@ test/                      # Manual verification scripts
 ### Add a new tool to the Docker image
 
 Adding or removing a tool: invoke `/xndv-tool` (`.agents/skills/xndv-tool/`).
+
+### Enable a Claude Code plugin
+
+1. Add it to `enabledPlugins` in `conf.system/etc/claude-code/managed-settings.json`
+2. For a `*-lsp` plugin, also add plugin → Mason package to `claude_lsp_package` in `bin/x-nvim-deps`
+   (the single map; `x-nvim-deps` installs it and `--check` drives the missing-LSP shell hint)
+3. Run `./test/claude-plugins.sh` and `./test/nvim-deps.sh`
 
 ### Update tool versions
 

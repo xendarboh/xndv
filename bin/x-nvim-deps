@@ -1,0 +1,307 @@
+#!/usr/bin/env bash
+#
+# Install missing LazyVim plugins and Mason tools (LSP servers, linters, formatters) headless.
+# The tool list is resolved from the LazyVim config: Mason's ensure_installed plus the LSP servers
+# configured by LazyVim core and the enabled extras (see lua/plugins/mason.lua), plus the LSP binaries
+# for the Claude Code *-lsp plugins enabled in the managed settings (claude_lsp_package below).
+# Everything lands in ~/.local/share (host-mounted, shared by all containers), so one run serves all.
+set -euo pipefail
+
+usage() {
+  cat <<EOF
+Usage: $(basename "$0") [--update] [--bg] [--list] [--check] [--claude-lsps]
+  --update       Also update plugins (Lazy sync) and reinstall outdated Mason tools
+  --bg           Run detached; notify when done
+  --list         Print the resolved Mason package list and whether each is installed; install nothing
+  --check        Fast (no nvim): print a hint and exit 1 if a Claude *-lsp binary is missing
+  --claude-lsps  Print "<plugin> <package>" for each enabled Claude *-lsp plugin ("-" if unmapped)
+EOF
+}
+
+# Claude Code *-lsp plugin -> Mason package (also its binary name). The single source for this map;
+# which plugins are enabled comes from the managed settings.
+declare -A claude_lsp_package=(
+  [clangd-lsp]=clangd
+  [gopls-lsp]=gopls
+  [lua-lsp]=lua-language-server
+  [rust-analyzer-lsp]=rust-analyzer
+  [typescript-lsp]=typescript-language-server
+)
+managed_settings="${CLAUDE_MANAGED_SETTINGS:-/etc/claude-code/managed-settings.json}"
+
+# "<plugin> <package>" per enabled *-lsp plugin; package is "-" when the map above lacks it
+claude_lsps() {
+  [[ -r "$managed_settings" ]] || return 0
+  local plugin
+  jq -r '.enabledPlugins // {} | to_entries[] | select(.value) | .key | select(test("-lsp@")) | sub("@.*"; "")' \
+    "$managed_settings" | while read -r plugin; do
+    echo "$plugin ${claude_lsp_package[$plugin]:--}"
+  done
+}
+
+update=0
+bg=0
+list=0
+check=0
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+  --update)
+    update=1
+    shift
+    ;;
+  --bg)
+    bg=1
+    shift
+    ;;
+  --list)
+    list=1
+    shift
+    ;;
+  --check)
+    check=1
+    shift
+    ;;
+  --claude-lsps)
+    claude_lsps
+    exit 0
+    ;;
+  -h | --help)
+    usage
+    exit 0
+    ;;
+  *)
+    usage >&2
+    exit 1
+    ;;
+  esac
+done
+
+data_dir="${XDG_DATA_HOME:-$HOME/.local/share}/${NVIM_APPNAME:-nvim}"
+
+if [[ "$check" == "1" ]]; then
+  missing=""
+  while read -r plugin pkg; do
+    if [[ "$pkg" == "-" ]]; then
+      echo "[xndv] WARNING: no Mason package mapped for Claude plugin $plugin (bin/x-nvim-deps)" >&2
+    elif [[ ! -x "$data_dir/mason/bin/$pkg" ]]; then
+      missing+=" $pkg"
+    fi
+  done < <(claude_lsps)
+  [[ -z "$missing" ]] && exit 0
+  echo "[xndv] missing LSPs:${missing} — run x-nvim-deps [--bg]" >&2
+  exit 1
+fi
+
+log_dir="${XDG_CACHE_HOME:-$HOME/.cache}/xndv"
+log="$log_dir/nvim-deps.log"
+mkdir -p "$data_dir" "$log_dir"
+
+if [[ "$bg" == "1" ]]; then
+  args=()
+  [[ "$update" == "1" ]] && args+=(--update)
+  setsid "$0" "${args[@]}" </dev/null >/dev/null 2>&1 &
+  echo "[xndv] nvim deps installing in background, log: $log" >&2
+  exit 0
+fi
+
+helper=$(mktemp --suffix=.lua)
+trap 'rm -f "$helper"' EXIT
+cat >"$helper" <<'LUA'
+local update = vim.env.XNDV_NVIM_DEPS_UPDATE == "1"
+local list_only = vim.env.XNDV_NVIM_DEPS_LIST == "1"
+
+-- user-facing output goes to fd 3, kept apart from nvim's own messages (which go to the log)
+local out = assert(io.open("/dev/fd/3", "a"))
+out:setvbuf("line")
+local function say(msg)
+  out:write("[xndv] " .. msg .. "\n")
+  io.stdout:write("[xndv] " .. msg .. "\n")
+end
+
+local function main()
+  -- plugins lazy.nvim failed to install
+  local missing_plugins = {}
+  for name, plugin in pairs(require("lazy.core.config").plugins) do
+    if not plugin._.installed then
+      missing_plugins[#missing_plugins + 1] = name
+    end
+  end
+  if #missing_plugins > 0 then
+    say("ERROR: plugins not installed: " .. table.concat(missing_plugins, " "))
+    return false
+  end
+
+  require("lazy").load({ plugins = { "mason.nvim", "mason-lspconfig.nvim" } })
+  local U = require("lazyvim.util")
+  local to_package = require("mason-lspconfig").get_mappings().lspconfig_to_package
+
+  local names, seen = {}, {}
+  local function add(name)
+    if name and not seen[name] then
+      seen[name] = true
+      names[#names + 1] = name
+    end
+  end
+  for _, name in ipairs(U.opts("mason.nvim").ensure_installed or {}) do
+    add(name)
+  end
+  -- mirrors LazyVim's nvim-lspconfig config: servers not disabled and not opted out of mason
+  for server, sopts in pairs(U.opts("nvim-lspconfig").servers or {}) do
+    local enabled = sopts == true or (type(sopts) == "table" and sopts.enabled ~= false and sopts.mason ~= false)
+    if server ~= "*" and enabled then
+      add(to_package[server])
+    end
+  end
+  for _, server in ipairs(U.opts("mason-lspconfig.nvim").ensure_installed or {}) do
+    add(to_package[server] or server)
+  end
+  -- Claude *-lsp binaries, passed in by the shell script
+  for name in (vim.env.XNDV_NVIM_DEPS_EXTRA or ""):gmatch("%S+") do
+    add(name)
+  end
+  table.sort(names)
+
+  local mr = require("mason-registry")
+  local refreshed = false
+  mr.refresh(function()
+    refreshed = true
+  end)
+  vim.wait(120000, function()
+    return refreshed
+  end, 100)
+
+  local pkgs, unknown = {}, {}
+  for _, name in ipairs(names) do
+    local ok, pkg = pcall(mr.get_package, name)
+    if ok and pkg then
+      pkgs[#pkgs + 1] = pkg
+    else
+      unknown[#unknown + 1] = name
+    end
+  end
+
+  if list_only then
+    for _, pkg in ipairs(pkgs) do
+      out:write(("%s\t%s\n"):format(pkg.name, pkg:is_installed() and "installed" or "missing"))
+    end
+    for _, name in ipairs(unknown) do
+      out:write(name .. "\tunknown\n")
+    end
+    return #unknown == 0
+  end
+
+  local todo = {}
+  for _, pkg in ipairs(pkgs) do
+    if not pkg:is_installed() then
+      todo[#todo + 1] = pkg
+    elseif update and pkg:get_installed_version() ~= pkg:get_latest_version() then
+      todo[#todo + 1] = pkg
+    end
+  end
+
+  if #todo == 0 then
+    say(("all %d mason packages present"):format(#pkgs))
+  else
+    local todo_names = vim.tbl_map(function(p)
+      return p.name
+    end, todo)
+    say(("installing %d of %d mason packages: %s"):format(#todo, #pkgs, table.concat(todo_names, " ")))
+  end
+
+  local pending, failed = #todo, {}
+  for _, pkg in ipairs(todo) do
+    local function done(success, err)
+      pending = pending - 1
+      if success then
+        say("  ok    " .. pkg.name)
+      else
+        failed[#failed + 1] = pkg.name
+        say("  FAIL  " .. pkg.name .. ": " .. tostring(err))
+      end
+    end
+    if pkg:is_installing() then
+      -- started by LazyVim's own mason config when the plugin loaded
+      pkg:get_install_handle():if_present(function(handle)
+        handle:once("closed", function()
+          vim.schedule(function()
+            done(pkg:is_installed(), "install did not complete")
+          end)
+        end)
+      end)
+    else
+      pkg:install({}, function(success, err)
+        vim.schedule(function()
+          done(success, err)
+        end)
+      end)
+    end
+  end
+  vim.wait(30 * 60 * 1000, function()
+    return pending <= 0
+  end, 200)
+
+  if pending > 0 then
+    say(("ERROR: timed out with %d packages still installing"):format(pending))
+    return false
+  end
+  if #unknown > 0 then
+    say("ERROR: not in mason registry: " .. table.concat(unknown, " "))
+  end
+  if #failed > 0 then
+    say("ERROR: failed: " .. table.concat(failed, " "))
+  end
+  return #failed == 0 and #unknown == 0
+end
+
+local ok, result = xpcall(main, debug.traceback)
+if not ok then
+  say("ERROR: " .. tostring(result))
+end
+vim.cmd(ok and result and "qall!" or "cquit! 1")
+LUA
+
+export XNDV_NVIM_DEPS_UPDATE="$update"
+export XNDV_NVIM_DEPS_LIST="$list"
+XNDV_NVIM_DEPS_EXTRA=$(claude_lsps | awk '$2 != "-" { printf "%s ", $2 }')
+export XNDV_NVIM_DEPS_EXTRA
+
+if [[ "$list" == "1" ]]; then
+  nvim --headless "+luafile $helper" 3>&1 >/dev/null 2>&1
+  exit
+fi
+
+exec 9>"$data_dir/.xndv-deps.lock"
+if ! flock -n 9; then
+  echo "[xndv] another x-nvim-deps is running, waiting..." >&2
+  flock 9
+fi
+
+start=$SECONDS
+echo "=== $(date -Is) x-nvim-deps update=$update ===" >>"$log"
+
+# nvim's own output goes to the log; the helper's [xndv] lines come through fd 3 to the terminal
+run() {
+  nvim --headless "$@" 3>&1 >>"$log" 2>&1 | cat >&2
+}
+
+notify() {
+  [[ -n "${DISPLAY:-}" ]] && command -v notify-send >/dev/null && notify-send "x-nvim-deps" "$1" || true
+}
+
+lazy_cmd="Lazy! install"
+[[ "$update" == "1" ]] && lazy_cmd="Lazy! sync"
+echo "[xndv] ${lazy_cmd#Lazy! } lazy.nvim plugins..." >&2
+if ! run "+$lazy_cmd" +qa; then
+  echo "[xndv] ERROR: lazy.nvim $lazy_cmd failed, log: $log" >&2
+  notify "lazy.nvim plugins failed"
+  exit 1
+fi
+
+if run "+luafile $helper"; then
+  echo "[xndv] done ($((SECONDS - start))s), log: $log" >&2
+  notify "done ($((SECONDS - start))s)"
+else
+  echo "[xndv] ERROR: mason install failed ($((SECONDS - start))s), log: $log" >&2
+  notify "mason install failed, see $log"
+  exit 1
+fi
