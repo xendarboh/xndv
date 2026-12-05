@@ -140,24 +140,33 @@ set -Ux EXA_STANDARD_OPTIONS \
 set -Ux EXA_LL_OPTIONS --sort changed
 set -Ux EXA_LT_OPTIONS --ignore-glob '.git|node_modules' --tree --level
 
-function ga
+# print N: $argv[1] if numeric, else the number of commits ahead of upstream (error if none)
+# usage: set -l n (_git_commit_count $argv[1]); or return
+#        test "$n" = "$argv[1]"; and set -e argv[1]  # drop the count, keep the rest as extras
+function _git_commit_count
+    if string match -qr '^[0-9]+$' -- "$argv[1]"
+        echo $argv[1]
+        return
+    end
     set -l n (git rev-list --count @{upstream}..HEAD 2>/dev/null)
     test -z "$n" -o "$n" = 0 && echo "[xndv] ERROR: no commits ahead of upstream" >&2 && return 1
+    echo $n
+end
+
+function ga
+    set -l n (_git_commit_count $argv[1]); or return
+    test "$n" = "$argv[1]"; and set -e argv[1]
     git absorb --base HEAD~$n $argv
 end
 
 function gr
-    set -l n $argv[1]
-    set -l opts $argv[2..-1]
-    if test -z "$n"
-        set n (git rev-list --count @{upstream}..HEAD 2>/dev/null)
-        test -z "$n" -o "$n" = 0 && echo "[xndv] ERROR: no commits ahead of upstream" >&2 && return 1
-    end
-    git rebase -i --autosquash HEAD~$n $opts
+    set -l n (_git_commit_count $argv[1]); or return
+    test "$n" = "$argv[1]"; and set -e argv[1]
+    git rebase -i --autosquash HEAD~$n $argv
 end
 
 function gra
-    gr "$argv[1]" --exec 'git commit --amend --reset-author --no-edit' $argv[2..-1]
+    gr $argv --exec 'git commit --amend --reset-author --no-edit'
 end
 
 function see
@@ -185,14 +194,9 @@ end
 
 # strip Co-Authored-By trailers from the last N commits (default: commits ahead of upstream)
 function gfr-strip-attribution
-    set -l n $argv[1]
-    set -l opts $argv[2..-1]
-    if not string match -qr '^[0-9]+$' -- "$n"
-        set opts $argv
-        set n (git rev-list --count @{upstream}..HEAD 2>/dev/null)
-        test -z "$n" -o "$n" = 0 && echo "[xndv] ERROR: no commits ahead of upstream" >&2 && return 1
-    end
-    git filter-repo --force --refs HEAD~$n..HEAD $opts --message-callback '
+    set -l n (_git_commit_count $argv[1]); or return
+    test "$n" = "$argv[1]"; and set -e argv[1]
+    git filter-repo --force --refs HEAD~$n..HEAD $argv --message-callback '
 import re
 return re.sub(
     rb"(?im)^[ \t]*Co-Authored-By:[^\n]*\n?",
