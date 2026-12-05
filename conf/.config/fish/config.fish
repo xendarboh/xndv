@@ -238,4 +238,26 @@ abbr kt-clip 'kitty +kitten clipboard'
 abbr kt-diff 'kitty +kitten diff'
 abbr kt-icat 'kitty +kitten icat'
 
+# render images in kitty; converts formats icat can't decode (svg, pdf, ...)
+function cat-img
+    test (count $argv) -eq 0 && echo "[xndv] usage: cat-img FILE..." >&2 && return 1
+    set -l rc 0
+    for f in $argv
+        switch (string lower -- $f)
+            case '*.png' '*.jpg' '*.jpeg' '*.gif' '*.webp' '*.bmp' '*.tif' '*.tiff'
+                kitty +kitten icat $f
+            case '*.svg' '*.svgz'
+                if command -q rsvg-convert
+                    rsvg-convert $f | kitty +kitten icat
+                else
+                    convert -background none $f png:- | kitty +kitten icat
+                end
+            case '*'
+                convert -background none "$f"'[0]' png:- | kitty +kitten icat
+        end
+        or set rc 1
+    end
+    return $rc
+end
+
 # vim:sw=4:ts=4:et:
