@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+port="${1:-3000}"
+dir="${2:-.}"
+exec npx --yes browser-sync start \
+  --ignore '.git' \
+  --ignore 'node_modules' \
+  --no-ui \
+  --port "$port" \
+  --server "$dir" \
+  --watch

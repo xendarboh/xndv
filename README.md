@@ -394,6 +394,7 @@ Scripts in [bin/](bin/) are available inside the container:
 
 - [x-ai](bin/x-ai): Query a local LLM (via Docker Model Runner) directly from the terminal
 - [x-aztec-ai-tools](bin/x-aztec-ai-tools): Setup a project with [Aztec/Noir AI Tooling](https://docs.aztec.network/developers/ai_tooling) (MCP servers, skills, platform configs)
+- [x-browser-sync](bin/x-browser-sync): Serve a directory with live reload on any file change: `x-browser-sync [PORT] [DIR]`
 - [x-claude-attribution-off](bin/x-claude-attribution-off): Disable all Claude Code commit/PR attribution in the current project
 - [x-git-commit](bin/x-git-commit): AI-generated conventional git commit messages
   - auto-selects local LLM (DMR) when available, falls back to opencode
