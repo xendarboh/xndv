@@ -73,3 +73,9 @@ didn't remove, such as another tool that depends on it.
 Agents must not run `make` (`AGENTS.md`), so the build is the operator's check. End with the
 surfaces you changed and the check to run: set `INSTALL_X=1` in `.env` if opted in, then
 `make build`, then `<tool> --version` in a new container (and a tab-completion if added).
+
+**Commit message:** `feat: install <tool>` or `feat: remove <tool>`. Usually no body. Otherwise
+add one bullet per non-default choice (built from source, a pinned `VERSION_`, `--opt-in`, an
+installer the house doesn't use for that ecosystem), e.g.
+`- Build the latest stable upstream tag from source.` Never restate a default: cache mounts,
+latest via `gh-latest`, and alphabetical placement go without saying.
