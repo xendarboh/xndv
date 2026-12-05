@@ -261,7 +261,7 @@ Override with any of the above, e.g. `AUDIO_MODE=alsa=PCH` (card names from `apl
 - [btop](https://github.com/aristocratos/btop): Resource monitor with GPU support
 - [exa](https://github.com/ogham/exa): Modern replacement for 'ls'
 - [fd](https://github.com/sharkdp/fd): Simple, fast alternative to 'find'
-- [fish-shell](https://github.com/fish-shell/fish-shell): User-friendly command line shell
+- [fish-shell](https://github.com/fish-shell/fish-shell): User-friendly command line shell _(GitHub release; PPA with INSTALL_FISH_FROM_PPA)_
   - [fish-exa](https://github.com/gazorby/fish-exa): exa aliases for fish
   - [fish-nx](https://github.com/jukben/fish-nx): Fish completions for Nx
   - [fisher](https://github.com/jorgebucaran/fisher): Plugin manager for Fish

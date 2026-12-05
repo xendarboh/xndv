@@ -35,6 +35,7 @@ services:
         - INSTALL_CYPRESS_DEPS
         - INSTALL_DEVOPS
         - INSTALL_DOCS
+        - INSTALL_FISH_FROM_PPA
         - INSTALL_GIT_CLIFF
         - INSTALL_LLVM
         - INSTALL_NEOVIM_FROM_PPA_STABLE
@@ -51,7 +52,7 @@ services:
         - INSTALL_WOODPECKER
         - OPTIONS_NVIM_APPNAME
         - OPTIONS_THEME
-        - VERSION_FISH
+        - VERSION_FISH_FROM_PPA
         - VERSION_KPCLI
         - VERSION_LLVM
         - VERSION_NEOVIM_FROM_SRC

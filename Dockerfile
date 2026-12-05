@@ -94,16 +94,6 @@ RUN \
 RUN locale-gen ${_LOCALE} \
   && update-locale LANG=${_LOCALE} LC_ALL=${_LOCALE}
 
-# install latest fish
-ARG VERSION_FISH
-RUN \
-  --mount=type=cache,id=apt-archives,target=/var/cache/apt,sharing=locked \
-  --mount=type=cache,id=apt-lists,target=/var/lib/apt,sharing=locked \
-  apt-add-repository ppa:fish-shell/${VERSION_FISH} \
-  && apt update \
-  && apt install --no-install-recommends -y -q \
-    fish
-
 # install latest git
 RUN \
   --mount=type=cache,id=apt-archives,target=/var/cache/apt,sharing=locked \
@@ -146,6 +136,34 @@ echo "${2:-}${v}"
 SCRIPT
 chmod +x /usr/local/bin/gh-latest
 EOF
+
+# install latest fish
+# default: static release binary from GitHub; functions, completions, and man pages are embedded
+# fallback: PPA (adds dpkg ownership, `man fish` outside fish, offline `help` html docs)
+ARG INSTALL_FISH_FROM_PPA=0
+ARG VERSION_FISH_FROM_PPA=release-4
+RUN \
+  --mount=type=cache,id=apt-archives,target=/var/cache/apt,sharing=locked \
+  --mount=type=cache,id=apt-lists,target=/var/lib/apt,sharing=locked \
+  --mount=type=cache,id=dl,target=/dl,sharing=locked \
+  if [ "${INSTALL_FISH_FROM_PPA}" = "1" ]; then \
+    apt-add-repository ppa:fish-shell/${VERSION_FISH_FROM_PPA} \
+    && apt update \
+    && apt install --no-install-recommends -y -q \
+      fish \
+  ; else \
+    export V=$(gh-latest fish-shell/fish-shell) \
+    && export F="fish-${V}-linux-$(uname -m).tar.xz" \
+    && wget -qN -P /dl/fish "https://github.com/fish-shell/fish-shell/releases/download/${V}/${F}" \
+    && tar -xJf /dl/fish/${F} -C /tmp fish \
+    && install -m755 /tmp/fish /usr/bin/fish \
+    && rm /tmp/fish \
+    # multicall binary: dispatches on argv[0]
+    && ln -sf fish /usr/bin/fish_indent \
+    && ln -sf fish /usr/bin/fish_key_reader \
+    && mkdir -p /etc/fish \
+    && add-shell /usr/bin/fish \
+  ; fi
 
 # install git-crypt
 RUN \
