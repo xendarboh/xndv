@@ -22,7 +22,8 @@ cp .env-example .env                 # edit to enable optional tools
 cp -a conf.local-example conf.local  # local overrides (see Customization)
 make build                           # headless server? use `make build-tty-sys` instead
 ./bin.host/xndv
-# optionally add ~/src/xndv/bin.host to your PATH for direct access to the launcher
+# optional: put the launcher on your PATH (fish: fish_add_path ~/src/xndv/bin.host)
+echo 'PATH="$HOME/src/xndv/bin.host:$PATH"' >> ~/.profile
 ```
 
 `make build` produces the X11 images for a desktop host; `make build-tty-sys` produces the
