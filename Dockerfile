@@ -286,6 +286,14 @@ RUN \
   && install -m755 /tmp/shellcheck-${V}/shellcheck /usr/local/bin/shellcheck \
   && rm -rf /tmp/shellcheck-${V}
 
+# install latest yq (static release binary)
+RUN \
+  --mount=type=cache,id=dl,target=/dl,sharing=locked \
+  export V=$(gh-latest mikefarah/yq v) \
+  && case "$(uname -m)" in aarch64) F=yq_linux_arm64 ;; *) F=yq_linux_amd64 ;; esac \
+  && wget -qN -P /dl/yq/${V} "https://github.com/mikefarah/yq/releases/download/${V}/${F}" \
+  && install -m755 /dl/yq/${V}/${F} /usr/local/bin/yq
+
 # install latest clang tools
 # https://apt.llvm.org/
 ARG INSTALL_LLVM=0

@@ -291,6 +291,7 @@ Override with any of the above, e.g. `AUDIO_MODE=alsa=PCH` (card names from `apl
   - [tmux-window-name](https://github.com/ofirgall/tmux-window-name): Smart window naming
   - [tpm](https://github.com/tmux-plugins/tpm): Tmux Plugin Manager
 - [tree](https://github.com/Old-Man-Programmer/tree): Directory tree viewer
+- [yq](https://github.com/mikefarah/yq): Command-line YAML, JSON, XML and TOML processor
 - [zoxide](https://github.com/ajeetdsouza/zoxide): Smarter cd command
 
 ### Git & Version Control

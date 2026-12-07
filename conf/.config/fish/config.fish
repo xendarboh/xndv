@@ -44,6 +44,7 @@ if status is-interactive
     _complete uv generate-shell-completion fish
     _complete woodpecker-cli completion fish
     _complete wrangler complete fish
+    _complete yq shell-completion fish
 end
 
 fnm env | source
