@@ -7,7 +7,7 @@ resize_pane_up = "prefix+alt+k"
 resize_pane_right = "prefix+alt+l"
 
 [ui.toast]
-delivery = "terminal"
+delivery = "system"
 
 [ui]
 agent_panel_sort = "priority"
