@@ -68,11 +68,19 @@ Search the whole repo for the tool (`rg -i <tool>`), then undo every surface: li
 and config. Leave anything that shares a block with it intact. Report any remaining reference you
 didn't remove, such as another tool that depends on it.
 
+## Pinned versions
+
+To refresh the pins, for each `VERSION_*` in `.env-example`: check the latest release on its
+upstream page (linked from `README.md`), then update the value. Keep each pin's dated `# NOTE:`
+true; drop the pin if latest now works (surface 3).
+
 ## Finish
 
 Agents must not run `make` (`AGENTS.md`), so the build is the operator's check. End with the
 surfaces you changed and the check to run: set `INSTALL_X=1` in `.env` if opted in, then
-`make build`, then `<tool> --version` in a new container (and a tab-completion if added).
+`make build`, then run the tool in a new container: `<tool> --version` when it has one,
+otherwise `command -v <tool>` plus its help or usage (some tools, like `snooze`, have no
+`--version`). Add a tab-completion check if you added completions.
 
 **Commit message:** `feat: install <tool>` or `feat: remove <tool>`. Usually no body. Otherwise
 add one bullet per non-default choice (built from source, a pinned `VERSION_`, `--opt-in`, an

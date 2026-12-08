@@ -174,9 +174,7 @@ Adding or removing a tool: invoke `/xndv-tool` (`.agents/skills/xndv-tool/`).
 
 ### Update tool versions
 
-1. For each `VERSION_*` in `.env-example`:
-   - Check latest version from its GitHub page (linked in `README.md`)
-   - Update value in `.env-example`
+Refreshing the `VERSION_*` pins: `/xndv-tool` § Pinned versions (`.agents/skills/xndv-tool/`).
 
 ### Modify shell config
 
