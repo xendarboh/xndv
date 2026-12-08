@@ -181,6 +181,25 @@ Refreshing the `VERSION_*` pins: `/xndv-tool` § Pinned versions (`.agents/skill
 1. Edit files in `conf/` (`.bash_xndv`, `.bash_aliases`, `config.fish`)
 2. Changes take effect on next container start (stowed at runtime)
 
+### Add a skill
+
+Skills live in `.agents/skills/<name>/SKILL.md` (`.claude/skills` links there). Name a skill
+that ships to other projects `xndv-<topic>`, so it never collides with a project's own.
+
+Every skill carries `metadata.usage`: its `--help`, printed by `x-skill-usage <name>`. Keep it
+to about six lines:
+
+- **Takes commands** — lead with one invocation line per command (`/<name> <cmd> <args>  <what>`).
+- **Takes none** — lead with `<name> — <what it covers>`, then indented `<topic>  <how>` lines
+  naming its entry points.
+
+```yaml
+metadata:
+  usage: |
+    /xndv-tool add <tool name | tool URL> [--opt-in]
+    /xndv-tool rm <tool name>
+```
+
 ### Add a new script
 
 Scripts live in different directories depending on their purpose. Match the conventions of the target directory exactly.

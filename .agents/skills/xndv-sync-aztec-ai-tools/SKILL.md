@@ -1,6 +1,11 @@
 ---
 name: xndv-sync-aztec-ai-tools
 description: Sync bin/x-aztec-ai-tools with the latest Aztec AI tooling recommendations from docs.aztec.network, updating the injected AGENTS.md text and checking for tool additions or removals.
+metadata:
+  usage: |
+    xndv-sync-aztec-ai-tools — keep bin/x-aztec-ai-tools in step with Aztec's AI tooling guide
+      source   https://docs.aztec.network/developers/ai_tooling
+      updates  the injected AGENTS.md text; flags tools added or removed upstream
 ---
 
 ## What this skill does
