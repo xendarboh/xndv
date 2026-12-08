@@ -784,12 +784,14 @@ RUN \
     && uv tool install --upgrade terraform-local \
   ; fi
 
-# install office document tooling: LibreOffice (GUI + headless, bundled Python/UNO), odfdo, fonts
+# install office document tooling: LibreOffice (GUI + headless, bundled Python/UNO), odfdo, fonts,
+# and the Nelson MCP extension (.oxt) for x-mcp-office
 # LibreOffice is the upstream release in /opt, not Ubuntu's or the PPA's /usr/lib/libreoffice: under
 # sysbox, a host's AppArmor profiles attach by path to /usr/lib/libreoffice and block its X11 display.
 # Upstream debs declare no system deps; these libs cover what its core and GTK3 plugin link against.
 # https://www.libreoffice.org/download/download-libreoffice/
 # https://github.com/jdum/odfdo
+# https://github.com/quazardous/nelson-mcp
 ARG INSTALL_OFFICE=0
 RUN \
   --mount=type=cache,id=apt-archives,target=/var/cache/apt,sharing=locked \
@@ -831,6 +833,11 @@ RUN \
     && printf '#!/bin/sh\nexec /opt/libreoffice/program/soffice .uno:NewDoc "$@"\n' | sudo tee /usr/local/bin/lofromtemplate >/dev/null \
     && sudo chmod 755 /usr/local/bin/lofromtemplate \
     && uv tool install --upgrade odfdo \
+    # Nelson live-editing MCP extension; x-mcp-office installs it per user (--shared fails)
+    && export V=$(gh-latest quazardous/nelson-mcp) \
+    && wget -qN -P /dlu/nelson-mcp/${V} "https://github.com/quazardous/nelson-mcp/releases/download/v${V}/nelson-${V}.oxt" \
+    && sudo install -D -m644 /dlu/nelson-mcp/${V}/nelson-${V}.oxt /opt/nelson-mcp/nelson-${V}.oxt \
+    && sudo ln -sfn nelson-${V}.oxt /opt/nelson-mcp/nelson.oxt \
   ; fi
 
 # https://v2.tauri.app/start/prerequisites/#linux

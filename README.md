@@ -356,6 +356,7 @@ Override with any of the above, e.g. `AUDIO_MODE=alsa=PCH` (card names from `apl
 
 - [LibreOffice](https://www.libreoffice.org/): Free and open source office suite
   - [Python-UNO](https://wiki.documentfoundation.org/Macros/Python_Guide): Python scripting for LibreOffice
+  - [Nelson](https://github.com/quazardous/nelson-mcp): MCP server inside LibreOffice for live document editing; enable per project with `x-mcp-office`
 - [odfdo](https://github.com/jdum/odfdo): Python library for OpenDocument files
 
 ### Utilities
