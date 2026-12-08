@@ -352,6 +352,12 @@ Override with any of the above, e.g. `AUDIO_MODE=alsa=PCH` (card names from `apl
 - [terraform-local](https://github.com/localstack/terraform-local): Deploy to LocalStack
 - [Terraform](https://github.com/hashicorp/terraform): Infrastructure as code
 
+### Office _(INSTALL_OFFICE)_
+
+- [LibreOffice](https://www.libreoffice.org/): Free and open source office suite
+  - [Python-UNO](https://wiki.documentfoundation.org/Macros/Python_Guide): Python scripting for LibreOffice
+- [odfdo](https://github.com/jdum/odfdo): Python library for OpenDocument files
+
 ### Utilities
 
 - [CMake](https://gitlab.kitware.com/cmake/cmake): Cross-platform build system generator

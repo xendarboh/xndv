@@ -72,6 +72,14 @@ if [ ! -e ~/.aztec ]; then
   ln -sfn ${D} ~/.aztec
 fi
 
+# symlink the LibreOffice profile so it persists within ~/.local/share/ volume mount ~INSTALL_OFFICE
+D=~/.local/share/xndv/libreoffice
+if [ -d /opt/libreoffice ] && [ ! -e ~/.config/libreoffice ]; then
+  echo "[xndv] symlinking ~/.config/libreoffice -> ${D}"
+  mkdir -p ${D}
+  ln -sfn ${D} ~/.config/libreoffice
+fi
+
 # ensure custom CODEX_HOME exist, so codex starts without error ~INSTALL_CODEX
 mkdir -v -p ~/.local/share/codex | sed 's/^/[xndv] /'
 

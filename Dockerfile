@@ -784,6 +784,55 @@ RUN \
     && uv tool install --upgrade terraform-local \
   ; fi
 
+# install office document tooling: LibreOffice (GUI + headless, bundled Python/UNO), odfdo, fonts
+# LibreOffice is the upstream release in /opt, not Ubuntu's or the PPA's /usr/lib/libreoffice: under
+# sysbox, a host's AppArmor profiles attach by path to /usr/lib/libreoffice and block its X11 display.
+# Upstream debs declare no system deps; these libs cover what its core and GTK3 plugin link against.
+# https://www.libreoffice.org/download/download-libreoffice/
+# https://github.com/jdum/odfdo
+ARG INSTALL_OFFICE=0
+RUN \
+  --mount=type=cache,id=apt-archives,target=/var/cache/apt,sharing=locked \
+  --mount=type=cache,id=apt-lists,target=/var/lib/apt,sharing=locked \
+  --mount=type=cache,id=dlu,target=/dlu,sharing=locked,uid=${_USER_ID} \
+  --mount=type=cache,id=uv-cache,target=${HOME}/.cache/uv,uid=${_USER_ID} \
+  if [ "${INSTALL_OFFICE}" = "1" ]; then \
+    export U=https://download.documentfoundation.org/libreoffice/stable \
+    && export V=$(curl -fsSL ${U}/ | grep -oP '(?<=href=")[0-9.]+(?=/)' | sort -V | tail -1) \
+    && case "$(uname -m)" in aarch64) A=aarch64 F=aarch64 ;; *) A=x86_64 F=x86-64 ;; esac \
+    && export F="LibreOffice_${V}_Linux_${F}_deb.tar.gz" \
+    && wget -qN -P /dlu/libreoffice/${V} "${U}/${V}/deb/${A}/${F}" \
+    && mkdir -p /tmp/libreoffice \
+    && tar -xzf /dlu/libreoffice/${V}/${F} -C /tmp/libreoffice \
+    && sudo apt-retry update \
+    && sudo apt-retry install --no-install-recommends -y -q \
+      fonts-crosextra-caladea \
+      fonts-crosextra-carlito \
+      fonts-dejavu \
+      fonts-liberation \
+      libcups2t64 \
+      libdbus-1-3 \
+      libgstreamer-plugins-base1.0-0 \
+      libgtk-3-0t64 \
+      libnss3 \
+      libsm6 \
+      libx11-xcb1 \
+      libxinerama1 \
+      /tmp/libreoffice/*/DEBS/*.deb \
+    && rm -rf /tmp/libreoffice \
+    # version-free path, and the command names Ubuntu's packages provide
+    && sudo ln -sfn /opt/libreoffice${V%.*} /opt/libreoffice \
+    && for c in libreoffice loffice soffice; do sudo ln -sf /opt/libreoffice/program/soffice /usr/local/bin/${c}; done \
+    && sudo ln -sf /opt/libreoffice/program/unopkg /usr/local/bin/unopkg \
+    && for m in base:lobase calc:localc draw:lodraw impress:loimpress math:lomath web:loweb writer:lowriter; do \
+      printf '#!/bin/sh\nexec /opt/libreoffice/program/soffice --%s "$@"\n' "${m%%:*}" | sudo tee /usr/local/bin/${m#*:} >/dev/null \
+      && sudo chmod 755 /usr/local/bin/${m#*:} \
+    ; done \
+    && printf '#!/bin/sh\nexec /opt/libreoffice/program/soffice .uno:NewDoc "$@"\n' | sudo tee /usr/local/bin/lofromtemplate >/dev/null \
+    && sudo chmod 755 /usr/local/bin/lofromtemplate \
+    && uv tool install --upgrade odfdo \
+  ; fi
+
 # https://v2.tauri.app/start/prerequisites/#linux
 ARG INSTALL_TAURI=0
 RUN \
