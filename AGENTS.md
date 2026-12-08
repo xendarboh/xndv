@@ -22,6 +22,7 @@ The checks below assert and exit non-zero on failure, so they can be run unatten
 ./test/enter-agent.sh      # Host-side Herdr agent identity (asserts; starts no xndv container)
 ./test/fish-completions.sh # Cached fish completions (asserts; throwaway cache, fake tool)
 ./test/skill-usage.sh      # x-skill-usage lookup and parsing (asserts; throwaway skills)
+./test/mcp-office.sh       # x-mcp-office install/merge/link idempotence (asserts; fake unopkg)
 ./test/claude-plugins.sh   # Claude plugin seed matches managed enabledPlugins (asserts; starts no session)
 ./test/nvim-deps.sh        # Claude *-lsp plugins map to resolved Mason packages (asserts; installs nothing)
 ./test/truecolor.sh        # Terminal truecolor support

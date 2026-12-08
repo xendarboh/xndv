@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Enable agentic office in the current project, idempotently:
+#   1. install the Nelson MCP extension in the user's LibreOffice profile (per user; --shared fails)
+#   2. add the `nelson` server to ./.mcp.json
+#   3. link the `xndv-office` skill into ./.agents/skills (and ./.claude/skills, made a link to it if absent)
+set -euo pipefail
+
+OXT=/opt/nelson-mcp/nelson.oxt
+NAME=xndv-office
+SKILL="${XNDV_DIR:-$HOME/src/xndv}/.agents/skills/${NAME}"
+ENTRY='{"type":"http","url":"http://127.0.0.1:8766/mcp"}'
+
+usage() {
+  cat <<EOF
+Usage: $(basename "$0")
+  Run in a project root. Installs Nelson for this user when missing or older than the
+  image's copy, adds the \`nelson\` MCP server to .mcp.json, and links the \`xndv-office\` skill.
+  Safe to re-run. Requires INSTALL_OFFICE=1.
+EOF
+}
+
+log() { echo "[xndv] $*"; }
+die() {
+  echo "[xndv] ERROR: $*" >&2
+  exit 1
+}
+
+case "${1:-}" in
+-h | --help)
+  usage
+  exit 0
+  ;;
+"") ;;
+*)
+  usage >&2
+  exit 1
+  ;;
+esac
+
+command -v unopkg >/dev/null && [[ -f "$OXT" ]] || die "LibreOffice/Nelson not in this image (INSTALL_OFFICE=1)"
+command -v jq >/dev/null || die "jq not found"
+[[ -f "$SKILL/SKILL.md" ]] || die "xndv-office skill not found: $SKILL"
+
+# 1. Nelson, per user
+want=$(readlink "$OXT")
+want=${want#nelson-}
+want=${want%.oxt}
+have=$({ unopkg list 2>/dev/null || true; } | awk '/Identifier:/ { id = tolower($2) } /^ *Version:/ && id ~ /nelson/ { print $2; exit }')
+if [[ "$have" == "$want" ]]; then
+  log "nelson ${have}: installed"
+elif [[ -n "$have" && "$(printf '%s\n' "$want" "$have" | sort -V | tail -1)" == "$have" ]]; then
+  log "nelson ${have}: installed (newer than image's ${want})"
+else
+  pgrep -x soffice.bin >/dev/null && die "close LibreOffice first: unopkg cannot change Nelson while it runs"
+  log "nelson ${want}: installing${have:+ (was ${have})}"
+  unopkg add --force --suppress-license "$OXT"
+fi
+
+# 2. .mcp.json
+if [[ -f .mcp.json ]]; then
+  cur=$(jq -c '.mcpServers.nelson // empty' .mcp.json)
+else
+  cur=
+fi
+if [[ "$cur" == "$(jq -c . <<<"$ENTRY")" ]]; then
+  log ".mcp.json: nelson present"
+else
+  tmp=$(mktemp)
+  { [[ -f .mcp.json ]] && cat .mcp.json || echo '{}'; } |
+    jq --argjson e "$ENTRY" '.mcpServers.nelson = $e' >"$tmp"
+  mv "$tmp" .mcp.json
+  log ".mcp.json: nelson ${cur:+updated}${cur:-added}"
+fi
+
+# 3. xndv-office skill; .claude/skills defaults to a link to .agents/skills (one dir for every agent),
+#    and the skill is linked once per resolved dir
+mkdir -p .agents/skills
+if [[ ! -e .claude/skills && ! -L .claude/skills ]]; then
+  mkdir -p .claude
+  ln -s ../.agents/skills .claude/skills
+  log ".claude/skills -> ../.agents/skills"
+fi
+done_dir=
+for d in .agents/skills .claude/skills; do
+  real=$(realpath "$d")
+  [[ "$real" == "$done_dir" ]] && continue
+  done_dir=${done_dir:-$real}
+  if [[ -L "$d/${NAME}" && "$(readlink "$d/${NAME}")" == "$SKILL" ]]; then
+    log "$d/${NAME}: linked"
+  elif [[ -e "$d/${NAME}" && ! -L "$d/${NAME}" ]]; then
+    log "WARNING: $d/${NAME} exists and is not a link; left alone"
+  else
+    ln -sfn "$SKILL" "$d/${NAME}"
+    log "$d/${NAME} -> $SKILL"
+  fi
+done
+
+log "nelson listens only while Writer has the document open: lowriter <doc>"

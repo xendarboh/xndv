@@ -422,6 +422,7 @@ Scripts in [bin/](bin/) are available inside the container:
 - [x-herdr-spreader-apply](bin/x-herdr-spreader-apply): Apply every `herdr-spreader.yaml` found beneath the current directory
   - `--dry-run` lists the files without applying them
 - [x-histgrep](bin/x-histgrep): Filter and deduplicate Bash or Fish history: `history | x-histgrep something`
+- [x-mcp-office](bin/x-mcp-office): Enable live office editing in the current project: installs Nelson in your LibreOffice profile, adds it to `.mcp.json`, links the `xndv-office` skill _(INSTALL_OFFICE)_
 - [x-nvim-deps](bin/x-nvim-deps): Install missing LazyVim plugins and Mason tools headless (incl. LSPs for Claude `*-lsp` plugins); `--update`, `--bg`, `--list`
 - [x-snap-url](bin/x-snap-url): Full-page PNG screenshot of a URL via headless Chromium: `x-snap-url <url> <out.png> [width] [height] [scale]` _(INSTALL_BROWSER_CHROMIUM)_
 - [x-skill-usage](bin/x-skill-usage): Print a skill's usage (`metadata.usage`), like `--help`: `x-skill-usage xndv-tool`
