@@ -3,6 +3,7 @@
 format = """
 $all\
 $fill\
+$hostname\
 $time\
 $line_break\
 $character"""
@@ -20,6 +21,12 @@ truncation_symbol = "…/"
 [fill]
 symbol = "."
 style = "bright-black"
+
+[hostname]
+ssh_only = false
+trim_at = ""
+format = ' [$hostname]($style) '
+style = "dimmed cyan"
 
 [time]
 disabled = false
